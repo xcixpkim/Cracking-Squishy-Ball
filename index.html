@@ -7,105 +7,105 @@
 <meta name="googlebot" content="noindex" />
 <title>Cracking-Squishy-Ball</title>
 <style>
+  :root {
+    --bg1: #fbfaf7; --bg2: #ebe9e4;
+    --fg: #161616; --muted: rgba(22,22,22,.5); --line: rgba(22,22,22,.14); --accent: #161616;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg1: #1e1e1c; --bg2: #0d0d0c;
+      --fg: #f1f0ec; --muted: rgba(241,240,236,.5); --line: rgba(241,240,236,.18); --accent: #f1f0ec;
+    }
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; }
   body {
-    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
-    background: #000;
-    color: #fff; user-select: none; -webkit-user-select: none; touch-action: none;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+    background: radial-gradient(120% 90% at 50% 38%, var(--bg1) 0%, var(--bg2) 100%);
+    color: var(--fg);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    -webkit-font-smoothing: antialiased;
   }
   #app { position: fixed; inset: 0; }
-  canvas { display: block; cursor: pointer; width: 100%; height: 100%; }
-  #ui {
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  /* ---- 상단: 이름 + 다시 시작 ---- */
+  #top {
     position: fixed; top: 0; left: 0; right: 0;
-    display: flex; flex-direction: column; align-items: center;
-    padding-top: 18px; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: max(20px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+    pointer-events: none;
   }
-  #flavor { font-size: 14px; opacity: .85; margin-top: 6px; font-weight: 600; }
-  #hud {
-    position: fixed; bottom: 26px; left: 0; right: 0;
-    display: flex; align-items: center; justify-content: center; gap: 16px;
-    padding: 0 20px;
-  }
-  #bar { width: 220px; height: 14px; background: rgba(255,255,255,.12); border-radius: 7px; overflow: hidden; }
-  #fill {
-    height: 100%; width: 0%;
-    background: linear-gradient(90deg, #a8ff78, #78ffd6);
-    border-radius: 7px; transition: width .15s ease-out;
-  }
-  #pct { font-size: 15px; font-weight: 600; min-width: 80px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+  #flavor, #done { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: .04em; min-height: 1em; }
+  #done { color: var(--fg); opacity: 0; transition: opacity .5s ease; }
+  #done.show { opacity: 1; }
   #reset {
-    padding: 10px 22px; font-size: 16px; font-weight: 700;
-    font-family: inherit; color: #3a2a55;
-    /* #fill 색상(#a8ff78 → #78ffd6) 맞춤: 황색 그래디언트 → 초록-청록 그래디언트로 변경 */
-    background: linear-gradient(180deg, #a8ff78, #78ffd6);
-    border: none; border-radius: 14px; cursor: pointer;
-    /* 그림자 색상: 갈색(#c98c3a) → 어두운 초록색(#3d9d4a)으로 변경 */
-    box-shadow: 0 4px 0 #3d9d4a, 0 6px 14px rgba(0,0,0,.35);
-    transition: transform .08s, box-shadow .08s;
+    pointer-events: auto; font: inherit; font-size: 12px; letter-spacing: .06em;
+    color: var(--fg); background: none; border: 0; border-bottom: 1px solid var(--line);
+    padding: 4px 0; cursor: pointer; transition: border-color .2s;
   }
-  #reset:active { 
-    /* 클릭 시 그림자 색상도 동일하게 변경 */
-    transform: translateY(3px); 
-    box-shadow: 0 1px 0 #3d9d4a, 0 3px 8px rgba(0,0,0,.35); 
+  #reset:hover, #reset:focus-visible { border-color: var(--fg); outline: none; }
+
+  /* ---- 하단: 진행 / 압력·저항 / 온도 ---- */
+  #hud {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(22px, env(safe-area-inset-bottom));
+    width: min(340px, calc(100vw - 44px));
+    display: flex; flex-direction: column; gap: 14px;
+    font-size: 11px; color: var(--muted); letter-spacing: .04em;
+    pointer-events: none;   /* 슬라이더 외에는 캔버스 터치를 막지 않음 */
   }
-  
-  /* ===== 반응형 설정 ===== */
-  /* 모바일 (768px 이하) */
-  @media (max-width: 768px) {
-    #flavor { font-size: 12px; }
-    #hud {
-      bottom: 16px; gap: 8px; flex-wrap: wrap;
-    }
-    #bar { width: 160px; height: 12px; }
-    #pct { font-size: 13px; min-width: 70px; }
-    #reset {
-      padding: 8px 16px; font-size: 14px;
-      /* 그림자 색상: 갈색 → 어두운 초록색으로 변경 */
-      box-shadow: 0 3px 0 #3d9d4a, 0 4px 10px rgba(0,0,0,.35);
-    }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .lbl { width: 28px; flex: none; white-space: nowrap; }
+  #bar { flex: 1; height: 2px; background: var(--line); }
+  #fill { height: 100%; width: 0%; background: var(--accent); transition: width .2s ease-out; }
+  #pct, #tempVal { min-width: 84px; text-align: right; color: var(--fg); font-variant-numeric: tabular-nums; }
+  #gauges { display: flex; gap: 18px; opacity: .3; transition: opacity .25s; }
+  #gauges.on { opacity: 1; }
+  .g { flex: 1; display: flex; align-items: center; gap: 10px; }
+  .track { flex: 1; height: 2px; background: var(--line); overflow: hidden; }
+  .track > div { height: 100%; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+  input[type=range] {
+    pointer-events: auto; touch-action: manipulation; flex: 1;
+    -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer;
   }
-  
-  /* 태블릿 (769px ~ 1024px) */
-  @media (min-width: 769px) and (max-width: 1024px) {
-    #flavor { font-size: 13px; }
-    #hud {
-      bottom: 20px; gap: 12px;
-    }
-    #bar { width: 180px; height: 13px; }
-    #pct { font-size: 14px; min-width: 75px; }
-    #reset {
-      padding: 9px 20px; font-size: 15px;
-      /* 그림자 색상: 갈색 → 어두운 초록색으로 변경 */
-      box-shadow: 0 3px 0 #3d9d4a, 0 5px 12px rgba(0,0,0,.35);
-    }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--line); }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--line); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px;
+    border-radius: 50%; background: var(--accent); border: 0;
   }
-  
-  /* PC (1025px 이상) */
-  @media (min-width: 1025px) {
-    #flavor { font-size: 14px; }
-    #hud {
-      bottom: 26px; gap: 16px;
-    }
-    #bar { width: 220px; height: 14px; }
-    #pct { font-size: 15px; min-width: 80px; }
-    #reset {
-      padding: 10px 22px; font-size: 16px;
-      box-shadow: 0 4px 0 #3d9d4a, 0 6px 14px rgba(0,0,0,.35);
-    }
-  }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0; }
+  input[type=range]:focus-visible { outline: 1px solid var(--muted); outline-offset: 4px; }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<div id="ui">
-  <div id="flavor"></div>
-</div>
-<div id="hud">
-  <div id="bar"><div id="fill"></div></div>
-  <div id="pct">0%</div>
-  <button id="reset">🔄</button>
-</div>
+<header id="top">
+  <div>
+    <h1>왁뿌볼</h1>
+    <p id="flavor"></p>
+    <p id="done" role="status" aria-live="polite"></p>
+  </div>
+  <button id="reset" type="button" aria-label="다시 시작">다시</button>
+</header>
+<footer id="hud">
+  <div class="row">
+    <span class="lbl">진행</span>
+    <div id="bar" role="progressbar" aria-label="부수기 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
+    <span id="pct">0%</span>
+  </div>
+  <div id="gauges" aria-hidden="true">
+    <div class="g"><span class="lbl">압력</span><div class="track"><div id="gPress"></div></div></div>
+    <div class="g"><span class="lbl">저항</span><div class="track"><div id="gRes"></div></div></div>
+  </div>
+  <div class="row">
+    <label class="lbl" for="temp">온도</label>
+    <input id="temp" type="range" min="0" max="100" value="35">
+    <span id="tempVal"></span>
+  </div>
+</footer>
 
 <script type="importmap">
 {
@@ -122,13 +122,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const fillEl = document.getElementById('fill');
 const pctEl = document.getElementById('pct');
+const barEl = document.getElementById('bar');
+const doneEl = document.getElementById('done');
+const flavorEl = document.getElementById('flavor');
+const gPressEl = document.getElementById('gPress');
+const gResEl = document.getElementById('gRes');
+const gaugesEl = document.getElementById('gauges');
+const tempEl = document.getElementById('temp');
+const tempValEl = document.getElementById('tempVal');
 
 // ================= 기본 씬 =================
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 그림자를 받는 오브젝트가 없으므로 그림자 맵 비활성화 (불필요한 GPU 부담 제거)
+renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.getElementById('app').appendChild(renderer.domElement);
 
@@ -145,83 +153,78 @@ controls.dampingFactor = 0.08;
 controls.enablePan = false;
 
 // 기기별 카메라 및 컨트롤 설정
-const isMobile = window.innerWidth <= 768;
-const isTablet = window.innerWidth > 768 && window.innerWidth <= 1024;
-if (isMobile) {
-  // 모바일: 더 멀리서 보기
-  camera.position.set(0, 1.5, 9.5);
-  controls.minDistance = 6.5;
-  controls.maxDistance = 18;
-  controls.rotateSpeed = 0.8;
-} else if (isTablet) {
-  // 태블릿: 중간 정도
-  camera.position.set(0, 1.5, 8.2);
-  controls.minDistance = 5.5;
-  controls.maxDistance = 16;
-  controls.rotateSpeed = 0.8;
-} else {
-  // PC: 기존 설정
-  controls.minDistance = 3.5;
-  controls.maxDistance = 14;
-  controls.rotateSpeed = 1.0;
+// 구간(모바일/태블릿/PC)이 바뀔 때만 한계값을 갱신하고, 카메라 위치는 최초 1회만 지정
+// → 주소창 표시/숨김 등으로 resize가 발생해도 사용자의 시점이 초기화되지 않음
+const PROFILES = {
+  mobile:  { cam: [0, 1.5, 9.5], min: 6.5, max: 18, rot: 0.8 },
+  tablet:  { cam: [0, 1.5, 8.2], min: 5.5, max: 16, rot: 0.8 },
+  desktop: { cam: [0, 1.5, 6.8], min: 3.5, max: 14, rot: 1.0 },
+};
+let currentProfile = '';
+function applyProfile() {
+  const w = window.innerWidth;
+  const name = w <= 768 ? 'mobile' : w <= 1024 ? 'tablet' : 'desktop';
+  if (name === currentProfile) return;
+  const first = currentProfile === '';
+  currentProfile = name;
+  const p = PROFILES[name];
+  if (first) camera.position.set(...p.cam);
+  controls.minDistance = p.min;
+  controls.maxDistance = p.max;
+  controls.rotateSpeed = p.rot;
 }
+applyProfile();
 
 controls.maxPolarAngle = Math.PI * 0.62;
 controls.target.set(0, 0, 0);
 
-scene.add(new THREE.AmbientLight(0xbbaaff, 0.25));
+scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 const key = new THREE.DirectionalLight(0xffffff, 1.4);
 key.position.set(4, 7, 5);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = -6; key.shadow.camera.right = 6;
-key.shadow.camera.top = 6; key.shadow.camera.bottom = -6;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xff9ad5, 0.5);
+const rim = new THREE.DirectionalLight(0xd6e4ff, 0.45);
 rim.position.set(-5, 3, -4);
 scene.add(rim);
 
-const FLOOR_Y = -2.3;
-const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(4, 48),
-  new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.95 })
-  // 기존 0x32265a(보라색)에서 0x000000(검정색)으로 변경
-  // 기존 CircleGeometry(10, 48)에서 CircleGeometry(4, 48)으로 변경
-);
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = FLOOR_Y;
-floor.receiveShadow = true;
-floor.visible = false;
-// 바닥 메쉬 숨김
-scene.add(floor);
 
 // ================= 사운드: 둔탁한 "뚜둑" =================
 let audio = null, noiseBuf = null, lastSnd = 0, lastSoft = 0;
 function initAudio() {
   if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
   audio = new (window.AudioContext || window.webkitAudioContext)();
-  const len = audio.sampleRate * 0.3;
+  const len = Math.floor(audio.sampleRate * 0.3);
   noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 }
-function snapSound(power) {
+// 햅틱(지원 기기 한정): 너무 자주 울리지 않도록 제한
+let lastHaptic = 0;
+function haptic(pattern) {
+  if (!navigator.vibrate) return;
+  const n = performance.now();
+  if (n - lastHaptic < 60) return;
+  lastHaptic = n;
+  try { navigator.vibrate(pattern); } catch (e) { /* 무시 */ }
+}
+
+// power: 파쇄 면적 × 충격 강도 (0~2.2), crisp: 파열음 날카로움 (0~1, 차가울수록 높음)
+function snapSound(power, crisp = 0.5) {
   if (!audio) return;
   const now = performance.now();
   if (now - lastSnd < 50) return;
   lastSnd = now;
   const t = audio.currentTime;
   const out = audio.createGain();
-  out.gain.value = Math.min(0.9, 0.35 + power * 0.25);
+  out.gain.value = Math.min(0.95, 0.3 + power * 0.28);
   out.connect(audio.destination);
-  const bursts = 1 + Math.floor(Math.random() * 2);
+  const bursts = 1 + Math.floor(Math.random() * 2) + (power > 1.2 ? 1 : 0);
   for (let i = 0; i < bursts; i++) {
     const src = audio.createBufferSource();
     src.buffer = noiseBuf;
-    src.playbackRate.value = 0.45 + Math.random() * 0.5 - power * 0.08;
+    src.playbackRate.value = 0.45 + Math.random() * 0.5 - power * 0.08 + crisp * 0.35;
     const lp = audio.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 550 + Math.random() * 750 - power * 100;
+    lp.frequency.value = 550 + Math.random() * 750 - power * 100 + crisp * 1400;
     lp.Q.value = 1.1;
     const g = audio.createGain();
     const st = t + i * (0.025 + Math.random() * 0.03);
@@ -231,29 +234,47 @@ function snapSound(power) {
     src.connect(lp); lp.connect(g); g.connect(out);
     src.start(st); src.stop(st + 0.18);
   }
+  // 낮은 "툭" 몸통음 (면적이 클수록 깊게)
   const o = audio.createOscillator();
   o.type = 'sine';
   const f0 = 110 + Math.random() * 90 - power * 15;
   o.frequency.setValueAtTime(Math.max(70, f0), t);
   o.frequency.exponentialRampToValueAtTime(Math.max(45, f0 * 0.45), t + 0.07);
   const og = audio.createGain();
-  og.gain.setValueAtTime(0.55, t);
+  og.gain.setValueAtTime(0.55 * (1 - crisp * 0.35), t);
   og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
   o.connect(og); og.connect(out);
   o.start(t); o.stop(t + 0.11);
-  if (Math.random() < 0.6) {
+  if (crisp > 0.45 || Math.random() < 0.5) {
     const o2 = audio.createOscillator();
     o2.type = 'triangle';
-    o2.frequency.setValueAtTime(480 + Math.random() * 280, t + 0.01);
-    o2.frequency.exponentialRampToValueAtTime(210, t + 0.05);
+    o2.frequency.setValueAtTime(480 + Math.random() * 280 + crisp * 700, t + 0.01);
+    o2.frequency.exponentialRampToValueAtTime(210 + crisp * 150, t + 0.05);
     const g2 = audio.createGain();
     g2.gain.setValueAtTime(0.13, t + 0.01);
     g2.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     o2.connect(g2); g2.connect(out);
     o2.start(t + 0.01); o2.stop(t + 0.08);
   }
+  // 날카로운 균열음 (Crisp/Crack): 차가운 왁스일수록 고주파 클릭이 강함
+  if (crisp > 0.25) {
+    const src = audio.createBufferSource();
+    src.buffer = noiseBuf;
+    src.playbackRate.value = 1.6 + crisp;
+    const hp = audio.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2400 + crisp * 2200;
+    const g = audio.createGain();
+    const st = t + 0.004;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.linearRampToValueAtTime(0.4 * crisp * Math.min(1, 0.4 + power * 0.5), st + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.001, st + 0.03 + crisp * 0.03);
+    src.connect(hp); hp.connect(g); g.connect(out);
+    src.start(st); src.stop(st + 0.09);
+  }
 }
-function softCrunch() {
+// 잔여 파편이 눌릴 때의 자잘한 바스락거림 (Crunching)
+function softCrunch(intensity = 1) {
   if (!audio) return;
   const now = performance.now();
   if (now - lastSoft < 150) return;
@@ -267,10 +288,25 @@ function softCrunch() {
   lp.frequency.value = 420 + Math.random() * 380;
   const g = audio.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(0.12, t + 0.015);
+  g.gain.linearRampToValueAtTime(0.12 * intensity, t + 0.015);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
   src.connect(lp); lp.connect(g); g.connect(audio.destination);
   src.start(t); src.stop(t + 0.15);
+  // 바스락: 고음 대역 잡음 한 겹 추가
+  const s2 = audio.createBufferSource();
+  s2.buffer = noiseBuf;
+  s2.playbackRate.value = 1.4 + Math.random() * 0.8;
+  const bp = audio.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 2200 + Math.random() * 1600;
+  bp.Q.value = 0.9;
+  const g2 = audio.createGain();
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.linearRampToValueAtTime(0.05 * intensity, t + 0.008);
+  g2.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+  s2.connect(bp); bp.connect(g2); g2.connect(audio.destination);
+  s2.start(t); s2.stop(t + 0.1);
+  haptic(5);
 }
 
 // ================= 치수 =================
@@ -279,7 +315,34 @@ const OUT_R = 1.02, IN_R = 0.975, CLAY_R = 0.965;   // 얇은 왁스 코팅
 const MAX_DENT = R * 0.26;
 const P_CAP = 0.8;
 
-const PALETTE = { name: '청사과 왁뿌볼 🍏', colors: ['#cdeec0', '#e2f7d4', '#f4fdea', '#aede9d'], clay: '#84e34f' };
+// ================= 물리 파라미터 (쉘: 취성 / 코어: 점탄성) =================
+let temp = 0.35;   // 0(차가움) ~ 1(따뜻함)
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function shellProps(t) {
+  const duct = smooth(0.55, 0.9, t);               // 연성 변형 비율: 온도↑ → 깨지지 않고 찌그러짐
+  return {
+    duct,
+    stiff: 1 - 0.75 * smooth(0, 1, t),             // 강성: 온도↑ → 급감
+    thresh: 1.0 - 0.5 * t + 1.8 * duct * duct,     // 파괴 임계 압력(Threshold)
+    radius: 0.40 - 0.20 * t,                       // 파쇄 반경: 차가울수록 크게
+    seeds: Math.round(8 - 4 * t),                  // 조각 수
+    jag: Math.max(0, 0.38 * (1 - t * 1.4)),        // 균열 불규칙성: 차가울수록 날카롭게
+    burst: 0.55 - 0.35 * t,                        // 파편 튀는 세기
+    crisp: Math.max(0.1, 1 - 0.9 * t),             // 파열음 날카로움
+  };
+}
+let SP = shellProps(temp);
+const CAP_COS = Math.cos(0.3);   // 접촉 지점 주변 쉘 잔존율 계산용 캡 반경(rad)
+let capFaces = 8;
+let press = 0;          // 누르는 압력(하중)
+let tension = 0;        // 코어 측면 팽창으로 쉘에 쌓이는 인장 응력
+let resistance = 0;     // 표시용 저항력
+let shellCover = 1;     // 접촉 지점 쉘 잔존율 (0~1)
+let coreDent = 0;       // 점탄성 코어의 일시적 눌림 깊이
+let coreDentPeak = 0;
+let clayDirty = false, clayBaseDirty = true;
+
+const PALETTE = { name: '청사과', colors: ['#cdeec0', '#e2f7d4', '#f4fdea', '#aede9d'], clay: '#84e34f' };
 let palette;
 const ballGroup = new THREE.Group();
 scene.add(ballGroup);
@@ -314,6 +377,7 @@ function paintP(dir, amount, sigma) {
     const g = Math.exp(-(a * a) / (2 * sigma * sigma));
     Pfield[i] = Math.min(P_CAP, Pfield[i] + amount * g);
   }
+  clayBaseDirty = true; clayDirty = true;
 }
 function sampleField(field, W, H, dir) {
   const u = Math.atan2(dir.z, dir.x) / (Math.PI * 2) + 0.5;
@@ -357,6 +421,19 @@ function paintBagSink(dir, depth, sigma) {
 }
 const sampleBagSink = dir => sampleField(bagSinkF, BAG_W, BAG_H, dir);
 
+// ---- 쉘 연성 변형 필드 (따뜻할 때 깨지지 않고 눌려 들어간 깊이) ----
+const shellDentF = new Float32Array(BAG_W * BAG_H);
+function paintShellDent(dir, depth, sigma) {
+  const cosCut = Math.cos(Math.min(1.3, sigma * 3));
+  for (let i = 0; i < BAG_W * BAG_H; i++) {
+    const dot = bagTexelDir[i * 3] * dir.x + bagTexelDir[i * 3 + 1] * dir.y + bagTexelDir[i * 3 + 2] * dir.z;
+    if (dot < cosCut) continue;
+    const a = Math.acos(Math.min(1, dot));
+    shellDentF[i] = Math.max(shellDentF[i], depth * Math.exp(-(a * a) / (2 * sigma * sigma)));
+  }
+}
+function sampleShellDent(dir) { return sampleField(shellDentF, BAG_W, BAG_H, dir); }
+
 // ================= 기반 시뮬레이션 격자 (화면엔 안 보임) =================
 let vertDirs = [], faceVids = [], faceDirs = [], faceNeighbors = [], edges = [], totalFaces = 0;
 let vertOuter = [], vertInner = [];
@@ -395,6 +472,15 @@ function initBase() {
     }
   }
   ico.dispose();
+  {   // 반경 0.3rad 캡에 들어가는 평균 면 수 (쉘 잔존율 정규화)
+    const axes = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [1, 1, 1], [-1, 1, 1], [1, -1, 1]];
+    let sum = 0;
+    for (const a of axes) {
+      const v = new THREE.Vector3(...a).normalize();
+      for (const fd of faceDirs) if (fd.dot(v) > CAP_COS) sum++;
+    }
+    capFaces = Math.max(6, sum / axes.length);
+  }
 }
 function rebuildSurfacePositions() {
   vertOuter = []; vertInner = [];
@@ -430,6 +516,9 @@ function buildMarble() {
 let intact;                 // Uint8Array per face
 let intactCount = 0, finished = false;
 let shellGeo, shellMesh, shellColAttr, rimMesh = null;
+const rimMat = new THREE.MeshStandardMaterial({   // 매번 새로 만들지 않고 재사용
+  vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.3,
+});
 
 function initShell() {
   shellGeo = new THREE.BufferGeometry();
@@ -455,6 +544,20 @@ function refreshShellGeometry() {   // 리셋 시: 좌표/색 갱신
   shellColAttr.needsUpdate = true;
   rebuildShellIndex();
 }
+let shellDentDirty = false;
+function applyShellDent() {   // 연성 함몰을 쉘 정점에 반영 (조각·단면도 같은 좌표 사용)
+  const pa = shellGeo.getAttribute('position');
+  for (let i = 0; i < vertDirs.length; i++) {
+    const d = vertDirs[i], pr = potRad(d), sd = sampleShellDent(d);
+    vertOuter[i].copy(d).multiplyScalar(R * OUT_R * pr - sd);
+    vertInner[i].copy(d).multiplyScalar(R * IN_R * pr - sd);
+    pa.setXYZ(i, vertOuter[i].x, vertOuter[i].y, vertOuter[i].z);
+  }
+  pa.needsUpdate = true;
+  shellGeo.computeVertexNormals();
+  rebuildRim();
+  shellDentDirty = false;
+}
 function rebuildShellIndex() {
   const idx = [];
   for (let f = 0; f < totalFaces; f++) {
@@ -470,7 +573,6 @@ function rebuildRim() {
   if (rimMesh) {
     ballGroup.remove(rimMesh);
     rimMesh.geometry.dispose();
-    rimMesh.material.dispose();
     rimMesh = null;
   }
   const pos = [], col = [];
@@ -488,9 +590,7 @@ function rebuildRim() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
-  rimMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.3,
-  }));
+  rimMesh = new THREE.Mesh(g, rimMat);
   ballGroup.add(rimMesh);
 }
 function whitenShellVids(vids, amt) {
@@ -507,7 +607,7 @@ function whitenShellVids(vids, amt) {
 let chunks = new Map(), nextChunkId = 1;
 
 function makeChunkMaterial() {
-  return new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     flatShading: true,         // 파단된 조각은 각진 단면
     side: THREE.DoubleSide,
@@ -515,6 +615,8 @@ function makeChunkMaterial() {
     clearcoat: 0.2, clearcoatRoughness: 0.5,
     envMapIntensity: 0.5,
   });
+  m.color.copy(shellMesh.material.color);   // 온도에 따른 쉘 색조를 파편이 이어받음
+  return m;
 }
 function buildChunkObject(faceList) {
   const faceSet = new Set(faceList);
@@ -588,7 +690,7 @@ function setSinkTarget(chunk, jitter) {
   // 조각은 점토에 붙은 채로 내려앉음: 안쪽면이 점토 표면에 항상 밀착
   const pr = potRad(chunk.dir);
   const clayLocal = R * CLAY_R * pr - sampleP(chunk.dir) * MAX_DENT * 0.95;
-  const delta = Math.max(0.004 * R, R * IN_R * pr - clayLocal);
+  const delta = Math.max(0.004 * R, R * IN_R * pr - sampleShellDent(chunk.dir) - clayLocal);
   chunk.targetPos.copy(chunk.dir).multiplyScalar(-delta);
   if (jitter) {
     _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(0, 0.004) * R);
@@ -598,99 +700,115 @@ function setSinkTarget(chunk, jitter) {
   bagPermDirty = true;
 }
 
-// ================= 동적 파괴: 터치한 곳에서 일관된 균열 생성 =================
-function fractureAt(hitDir, forceSmall = false) {
-  // 1) 터치 지점 둘레의 일정한 패치 선정 (반경 고정, 강제일 때 더 크게)
-  const radius = forceSmall ? 0.18 : 0.28;
+// ================= 취성 파괴 =================
+function computeCover(dir) {   // 접촉 지점 주변에 남아 있는 쉘 비율
+  let n = 0;
+  for (let f = 0; f < totalFaces; f++) if (intact[f] && faceDirs[f].dot(dir) > CAP_COS) n++;
+  return Math.min(1, n / capFaces);
+}
+
+// opts.overshoot: 임계 초과량(파쇄 범위·소리에 반영), opts.tensile: 인장 응력 파괴, opts.force: 작은 잔여 조각도 부숨
+function fractureAt(hitDir, opts = {}) {
+  const { force = false, overshoot = 0, tensile = false } = opts;
+  const ov = Math.min(1, Math.max(0, overshoot));
+  // 1) 파쇄 범위: 차가울수록 크고, 임계를 많이 넘길수록 더 넓게
+  const radius = SP.radius * (tensile ? 0.7 : 1) * (0.9 + 0.25 * ov);
   const patch = [];
   for (let f = 0; f < totalFaces; f++) {
     if (!intact[f]) continue;
-    const a = faceDirs[f].angleTo(hitDir);
-    if (a < radius) patch.push(f);
+    if (faceDirs[f].angleTo(hitDir) < radius) patch.push(f);
   }
-  // 최소 1개 이상 있으면 부수기 (강제 부수기는 작은 범위라도 가능)
-  if (patch.length < (forceSmall ? 1 : 3)) return false;
+  if (patch.length < (force ? 1 : 3)) return false;
 
-  // 1-1) 인접 면 추가 (경계에 남는 고아 조각 방지)
+  // 1-1) 인접 면 일부 추가 (경계에 남는 고아 조각 방지)
   const patchSet = new Set(patch);
   const toAdd = [];
   for (const f of patch) {
     for (let e = 0; e < 3; e++) {
       const nb = faceNeighbors[f][e];
-      if (nb >= 0 && intact[nb] && !patchSet.has(nb)) {
-        toAdd.push(nb);
-      }
+      if (nb >= 0 && intact[nb] && !patchSet.has(nb)) toAdd.push(nb);
     }
   }
-  // 인접 면의 절반 정도만 추가 (자연스러운 깨짐 유지)
-  for (let i = 0; i < Math.floor(toAdd.length * 0.5); i++) {
-    if (Math.random() < 0.6) {  // 60% 확률
-      patchSet.add(toAdd[i]);
-    }
+  for (const nb of new Set(toAdd)) {
+    if (Math.random() < 0.35) patchSet.add(nb);
   }
   const finalPatch = Array.from(patchSet);
 
-  // 2) 육각형 모양의 일관된 6개 방향 생성 (정삼각형 6개 합친 육각형)
+  // 2) 균열 시드: 차가울수록 불규칙·날카롭게, 따뜻할수록 규칙적·적은 조각
   const up = new THREE.Vector3(0, 1, 0);
-  let right = new THREE.Vector3();
-  right.crossVectors(hitDir, up);
-  if (right.length() < 0.5) {
-    right.set(1, 0, 0);
-  }
+  const right = new THREE.Vector3().crossVectors(hitDir, up);
+  if (right.length() < 0.5) right.set(1, 0, 0);
   right.normalize();
-  const forward = new THREE.Vector3();
-  forward.crossVectors(right, hitDir).normalize();
-  
+  const forward = new THREE.Vector3().crossVectors(right, hitDir).normalize();
+  const n = tensile ? 5 : SP.seeds;
   const seeds = [];
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const s = new THREE.Vector3();
-    s.addScaledVector(right, Math.cos(angle) * 0.7);
-    s.addScaledVector(forward, Math.sin(angle) * 0.7);
-    s.addScaledVector(hitDir, 0.3);
-    s.normalize();
-    seeds.push(s);
+  for (let i = 0; i < n; i++) {
+    const angle = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * SP.jag * 2;
+    const rad = 0.7 * (1 + (Math.random() - 0.5) * SP.jag * 1.6);
+    const sd = new THREE.Vector3();
+    sd.addScaledVector(right, Math.cos(angle) * rad);
+    sd.addScaledVector(forward, Math.sin(angle) * rad);
+    sd.addScaledVector(hitDir, 0.3);
+    sd.normalize();
+    seeds.push(sd);
   }
 
-  // 3) 6개 그룹으로 일관된 보로노이 분할
+  // 3) 보로노이 분할
   const groups = seeds.map(() => []);
   for (const f of finalPatch) {
     let bd = 1e9, bg = 0;
-    for (let s = 0; s < 6; s++) {
-      const d = faceDirs[f].angleTo(seeds[s]);
-      if (bd > d) { bd = d; bg = s; }
+    for (let k = 0; k < n; k++) {
+      const d = faceDirs[f].angleTo(seeds[k]);
+      if (bd > d) { bd = d; bg = k; }
     }
     groups[bg].push(f);
   }
 
-  // 4) 셸에서 떼어내고 조각으로 (작은 초기 속도 = 톡 튀어나오는 물리감)
+  // 4) 비가역: 한 번 떨어져 나온 면은 복원되지 않음 / 파편은 파괴 에너지만큼 튀어 오름
   const rimVids = new Set();
   for (const f of finalPatch) {
     intact[f] = 0;
     intactCount--;
     for (const vid of faceVids[f]) rimVids.add(vid);
   }
+  const burst = SP.burst * (tensile ? 1.6 : 1) * (0.7 + 0.5 * ov);
   for (const g of groups) {
     if (!g.length) continue;
     const c = buildChunkObject(g);
     whitenAll(c, 0.2);
     whitenVids(c, c.boundaryVids, 0.5);
-    // 점토에 붙어 있으므로 기울기는 아주 살짝만
     _v2.crossVectors(c.dir, new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))).normalize();
-    c.targetQ.setFromAxisAngle(_v2, rnd(0.015, 0.06) * (Math.random() < 0.5 ? -1 : 1));
-    // 깨질 때 미세하게 들썩이고 곧장 점토에 밀착
-    c.vel.copy(c.dir).multiplyScalar(rnd(0.1, 0.35))
+    c.targetQ.setFromAxisAngle(_v2, rnd(0.015, 0.06) * (1 + SP.burst * 2) * (Math.random() < 0.5 ? -1 : 1));
+    c.vel.copy(c.dir).multiplyScalar(rnd(0.3, 1) * burst)
       .addScaledVector(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), 0.08);
     setSinkTarget(c, true);
   }
-  // 5) 점토 함몰(찰흙: 영구) + 셸 구멍 가장자리 백화 + 단면 재생성
-  paintP(hitDir, 0.16, Math.max(0.12, radius));
-  clayDirty = true;
+  // 5) 접촉부 코어는 살짝 눌린 자국 + 구멍 가장자리 백화 + 단면 재생성
+  if (!tensile) paintP(hitDir, 0.06, Math.max(0.12, radius));
   whitenShellVids(rimVids, 0.45);
   rebuildShellIndex();
-  snapSound(Math.min(2, finalPatch.length / 30));
+  const power = Math.min(2.2, (finalPatch.length / 22) * (0.75 + 0.5 * ov));
+  snapSound(power, SP.crisp);
+  haptic(power > 1 ? [18, 24, 10] : [12, 18, 8]);
   updateHud();
   return true;
+}
+
+// 인장 응력 파괴: 눌린 코어가 옆으로 팽창하면, 구멍 바깥 링 영역의 쉘이 바깥쪽으로 터짐
+function ringCrack() {
+  if (!lastHitDir) return;
+  let best = null, bestN = 0;
+  for (let k = 0; k < 8; k++) {
+    _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(lastHitDir);
+    if (_v2.lengthSq() < 1e-4) continue;
+    _v2.normalize();
+    const ang = rnd(0.5, 0.85);
+    const cand = lastHitDir.clone().multiplyScalar(Math.cos(ang)).addScaledVector(_v2, Math.sin(ang)).normalize();
+    let cnt = 0;
+    for (let f = 0; f < totalFaces; f++) if (intact[f] && faceDirs[f].dot(cand) > CAP_COS) cnt++;
+    if (cnt > bestN) { bestN = cnt; best = cand; }
+  }
+  if (best && bestN >= 2) fractureAt(best, { tensile: true, force: true, overshoot: 0.5 });
 }
 
 // 이미 부서진 조각 갈기: 더 깊이 + 큰 조각은 또 무작위로 쪼개짐
@@ -741,27 +859,57 @@ function splitChunk(chunk) {
   snapSound(1.2);
 }
 
-function updateHud() {
-  let pct = Math.min(100, Math.round(((totalFaces - intactCount) / totalFaces) * 100));
-  fillEl.style.width = pct + '%';
-  pctEl.textContent = pct + '%';
-  
-  // 95% 이상이면 남은 조각들 자동 부수기
-  if (pct >= 95 && !finished) {
-    for (let f = 0; f < totalFaces; f++) {
-      if (intact[f]) {
-        intact[f] = 0;
-        intactCount--;
+// 95% 도달 시 남은 면을 연결된 덩어리 단위로 조각내어 떨어뜨림 (순간 삭제 대신 연출)
+function completeRemaining() {
+  const rest = [];
+  for (let f = 0; f < totalFaces; f++) if (intact[f]) rest.push(f);
+  if (!rest.length) return;
+  const restSet = new Set(rest), seen = new Set(), comps = [];
+  for (const start of rest) {
+    if (seen.has(start)) continue;
+    const comp = [], stack = [start];
+    seen.add(start);
+    while (stack.length) {
+      const f = stack.pop();
+      comp.push(f);
+      for (let e = 0; e < 3; e++) {
+        const nb = faceNeighbors[f][e];
+        if (nb >= 0 && restSet.has(nb) && !seen.has(nb)) { seen.add(nb); stack.push(nb); }
       }
     }
-    rebuildShellIndex();
-    fillEl.style.width = '100%';
-    pctEl.textContent = '100%';
+    comps.push(comp);
+  }
+  for (const f of rest) { intact[f] = 0; intactCount--; }
+  for (const g of comps) {
+    const c = buildChunkObject(g);
+    whitenAll(c, 0.2);
+    whitenVids(c, c.boundaryVids, 0.5);
+    _v2.crossVectors(c.dir, new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))).normalize();
+    c.targetQ.setFromAxisAngle(_v2, rnd(0.015, 0.06) * (Math.random() < 0.5 ? -1 : 1));
+    c.vel.copy(c.dir).multiplyScalar(rnd(0.1, 0.35));
+    setSinkTarget(c, true);
+  }
+  rebuildShellIndex();
+  snapSound(1.5);
+}
+
+function updateHud() {
+  let pct = Math.min(100, Math.round(((totalFaces - intactCount) / totalFaces) * 100));
+
+  // 95% 이상이면 남은 조각들 자동 부수기
+  if (pct >= 95 && !finished) {
+    completeRemaining();
     pct = 100;
   }
-  
+
+  fillEl.style.width = pct + '%';
+  pctEl.textContent = pct + '%';
+  barEl.setAttribute('aria-valuenow', String(pct));
+
   if (pct >= 100 && !finished) {
     finished = true;
+    doneEl.textContent = '완료 — 모두 부쉈어요';
+    doneEl.classList.add('show');
   }
 }
 
@@ -774,14 +922,51 @@ const clayDirsArr = [];
   for (let i = 0; i < p.count; i++) clayDirsArr.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).normalize());
 }
 const clay = new THREE.Mesh(clayGeo, new THREE.MeshStandardMaterial({ color: 0xffd94d, roughness: 1, envMapIntensity: 0.25 }));
-clay.castShadow = true;
 ballGroup.add(clay);
-let clayDirty = false;
+
+// 파편이 반죽 속에 파묻히며 거칠어지는 질감: 잔결(grain) 범프맵 강도를 파묻힌 정도에 비례해 키움
+{
+  const n = 128, data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) {
+    const v = (Math.random() * 255) | 0;
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 5);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  clay.material.bumpMap = tex;
+  clay.material.bumpScale = 0;
+}
+
+const clayBase = new Float32Array(clayDirsArr.length);   // 소성 변형(영구) 반영 기준 반경
+const CORE_SIGMA = 0.36;
+// 점탄성 변형: 접촉부는 함몰, 주변은 부피 보존을 위해 완만하게 팽창
+function coreTransient(d) {
+  if (coreDent < 1e-4 || !lastHitDir) return 0;
+  const dot = d.dot(lastHitDir);
+  if (dot < -0.05) return 0;
+  const a = Math.acos(Math.min(1, dot));
+  const s1 = CORE_SIGMA, s2 = CORE_SIGMA * 1.8;
+  const g1 = Math.exp(-(a * a) / (2 * s1 * s1));
+  const g2 = Math.exp(-(a * a) / (2 * s2 * s2));
+  return -coreDent * (g1 - 0.45 * g2);
+}
 function updateClay() {
   const p = clayGeo.getAttribute('position');
+  if (clayBaseDirty) {
+    for (let i = 0; i < p.count; i++) {
+      const d = clayDirsArr[i];
+      clayBase[i] = R * CLAY_R * potRad(d) - sampleP(d) * MAX_DENT * 0.95;
+    }
+    clayBaseDirty = false;
+  }
   for (let i = 0; i < p.count; i++) {
     const d = clayDirsArr[i];
-    const r2 = R * CLAY_R * potRad(d) - sampleP(d) * MAX_DENT * 0.95;
+    const r2 = clayBase[i] + coreTransient(d);
     p.setXYZ(i, d.x * r2, d.y * r2, d.z * r2);
   }
   p.needsUpdate = true;
@@ -813,11 +998,11 @@ function updateBag() {
   const bp = bagGeo.getAttribute('position');
   for (let i = 0; i < bp.count; i++) {
     const d = bagDirsArr[i];
-    const s = sampleBagSink(d);
+    const s = Math.max(sampleBagSink(d), sampleShellDent(d));
     let r2 = R * 1.06 * potRad(d) * shrink - s * 0.95;
     if (s > 0.01) r2 -= s * 0.12 * Math.sin(noise3(d, 22, 3.3) * 2.0);   // 꺼진 곳 주변 비닐 주름
-    if (Math.abs(bagDent) > 1e-4 && hitDirNow) {
-      const a = d.angleTo(hitDirNow);
+    if (Math.abs(bagDent) > 1e-4 && lastHitDir) {   // 손을 뗀 뒤에도 마지막 위치에서 스프링 복원
+      const a = d.angleTo(lastHitDir);
       r2 -= bagDent * gauss(a / 0.8 * 1.7);
     }
     bp.setXYZ(i, d.x * r2, d.y * r2, d.z * r2);
@@ -839,9 +1024,17 @@ function buildBall() {
   palette = PALETTE;
   clay.material.color.set(palette.clay);   // 왁스와 구별되는 밝은 점토색
   finished = false;
+  doneEl.classList.remove('show');
+  doneEl.textContent = '';
+  flavorEl.textContent = palette.name + ' · 왁스 코팅 클레이볼';
+  bagDent = 0; bagDentV = 0; lastHitDir = null;
+  press = 0; tension = 0; resistance = 0; coreDent = 0; coreDentPeak = 0; embed = 0;
+  clay.material.bumpScale = 0;
   rebuildSurfacePositions();
   Pfield.fill(0);
   bagSinkF.fill(0);
+  shellDentF.fill(0);
+  clayBaseDirty = true;
   clearChunks();
   intact = new Uint8Array(totalFaces).fill(1);
   intactCount = totalFaces;
@@ -854,8 +1047,9 @@ function buildBall() {
 }
 
 // ================= 입력 =================
-let crushing = false, hitDirNow = null;
-let crushStartTime = 0;   // 누르기 시작한 시간
+let crushing = false, hitDirNow = null, lastHitDir = null;
+let activePointerId = null;        // 부수기에 사용 중인 포인터 (멀티터치 방지)
+let lastMoveX = 0, lastMoveY = 0;
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 function raySphere(e) {
@@ -864,153 +1058,215 @@ function raySphere(e) {
   raycaster.setFromCamera(pointer, camera);
   const o = raycaster.ray.origin, d = raycaster.ray.direction;
   const b = o.dot(d);
-  const c = o.lengthSq() - (R * 1.35) ** 2;  // 레이캐스팅 범위 확대 (1.18 → 1.35)
+  const c = o.lengthSq() - (R * 1.35) ** 2;  // 레이캐스팅 범위 확대
   const disc = b * b - c;
   if (disc < 0) return null;
   const t = -b - Math.sqrt(disc);
   if (t < 0) return null;
   return o.clone().addScaledVector(d, t).normalize();
 }
+// 캡처 단계로 등록: OrbitControls보다 먼저 실행되어, 구체를 누르면 카메라 회전이 시작되지 않음
 renderer.domElement.addEventListener('pointerdown', e => {
+  // 두 번째 손가락이 닿으면 부수기를 중단하고 OrbitControls(핀치 줌)에 제스처를 넘김
+  if (activePointerId !== null && e.pointerId !== activePointerId) { endCrush(); return; }
+  if (e.button !== 0) return;
   initAudio();
   const dir = raySphere(e);
-  if (dir) {
-    crushing = true;
-    hitDirNow = dir;
-    crushStartTime = performance.now();   // 누르기 시작 시간 기록
-    controls.enabled = false;
-    fractureAt(dir);
-  }
-});
+  if (!dir) return;
+  activePointerId = e.pointerId;
+  crushing = true;
+  hitDirNow = dir;
+  lastHitDir = dir;
+  lastMoveX = e.clientX; lastMoveY = e.clientY;
+  press = 0.35 + (e.pointerType === 'pen' ? 0.4 * e.pressure : 0);   // 초기 충격 하중 (펜은 필압 반영)
+  tension = 0;
+  coreDentPeak = coreDent;
+  controls.enableRotate = false;   // enabled=false 로 끄면 핀치 줌까지 막히므로 회전만 비활성화
+  haptic(4);
+}, { capture: true });
 renderer.domElement.addEventListener('pointermove', e => {
-  if (!crushing) return;
+  if (!crushing || e.pointerId !== activePointerId) return;
   const dir = raySphere(e);
-  if (dir) { 
-    hitDirNow = dir; 
-    // 움직일 때도 occasionally 클릭 판정 (떠있는 조각들 부수기)
-    if (Math.random() < 0.3) {
-      fractureAt(dir, false);
-    }
+  if (!dir) return;
+  hitDirNow = dir;
+  lastHitDir = dir;
+  const moved = Math.hypot(e.clientX - lastMoveX, e.clientY - lastMoveY);
+  if (moved > 4) {
+    // 온전한 쉘 위를 문지르면 전단 하중이 더해져 하중이 빠르게 쌓임
+    if (shellCover > 0.3) press += Math.min(0.3, moved * 0.004);
+    lastMoveX = e.clientX; lastMoveY = e.clientY;
   }
 });
-window.addEventListener('pointerup', () => {
+function endCrush(e) {
+  if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
+  if (crushing && lastHitDir && coreDentPeak > R * 0.03) {
+    // 점성 코어: 눌린 자국 일부는 영구 잔류, 나머지는 서서히 복원
+    const resid = Math.min(coreDent, coreDentPeak * 0.22);
+    paintP(lastHitDir, resid / (MAX_DENT * 0.95), 0.34);
+    coreDent = Math.max(0, coreDent - resid);
+  }
   crushing = false;
   hitDirNow = null;
-  controls.enabled = true;
-});
+  activePointerId = null;
+  coreDentPeak = 0; press = 0; tension = 0;
+  controls.enableRotate = true;
+}
+window.addEventListener('pointerup', endCrush);
+window.addEventListener('pointercancel', endCrush);   // 시스템 제스처/알림 등으로 터치가 취소된 경우
+window.addEventListener('blur', () => endCrush());    // 창 포커스를 잃은 경우
+document.addEventListener('gesturestart', e => e.preventDefault());   // iOS Safari의 페이지 자체 확대 방지
 document.getElementById('reset').addEventListener('click', () => {
   initAudio();
   buildBall();
 });
-window.addEventListener('resize', () => {
+function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  
-  // 반응형 카메라/컨트롤 조정
-  const newIsMobile = window.innerWidth <= 768;
-  const newIsTablet = window.innerWidth > 768 && window.innerWidth <= 1024;
-  
-  if (newIsMobile) {
-    camera.position.set(0, 1.5, 9.5);
-    controls.minDistance = 6.5;
-    controls.maxDistance = 18;
-    controls.rotateSpeed = 0.8;
-  } else if (newIsTablet) {
-    camera.position.set(0, 1.5, 8.2);
-    controls.minDistance = 5.5;
-    controls.maxDistance = 16;
-    controls.rotateSpeed = 0.8;
-  } else {
-    camera.position.set(0, 1.5, 6.8);
-    controls.minDistance = 3.5;
-    controls.maxDistance = 14;
-    controls.rotateSpeed = 1.0;
-  }
-});
+  applyProfile();   // 구간이 바뀐 경우에만 한계값 갱신 (시점은 유지)
+}
+window.addEventListener('resize', onResize);   // 화면 회전 시에도 resize가 발생하므로 별도 핸들러 불필요
 
-// 모바일 화면 방향 변화 감지
-window.addEventListener('orientationchange', () => {
-  setTimeout(() => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    
-    // 반응형 카메라/컨트롤 조정
-    const newIsMobile = window.innerWidth <= 768;
-    const newIsTablet = window.innerWidth > 768 && window.innerWidth <= 1024;
-    
-    if (newIsMobile) {
-      camera.position.set(0, 1.5, 9.5);
-      controls.minDistance = 6.5;
-      controls.maxDistance = 18;
-      controls.rotateSpeed = 0.8;
-    } else if (newIsTablet) {
-      camera.position.set(0, 1.5, 8.2);
-      controls.minDistance = 5.5;
-      controls.maxDistance = 16;
-      controls.rotateSpeed = 0.8;
-    } else {
-      camera.position.set(0, 1.5, 6.8);
-      controls.minDistance = 3.5;
-      controls.maxDistance = 14;
-      controls.rotateSpeed = 1.0;
-    }
-  }, 100);
+// ================= 온도 UI =================
+function updateTempUI() {
+  const c = Math.round(5 + temp * 40);
+  const state = temp < 0.2 ? '매우 단단' : temp < 0.5 ? '단단' : temp < 0.75 ? '무름' : '연성';
+  tempValEl.textContent = c + '°C · ' + state;
+}
+function updateShellLook() {   // 차가우면 푸르스름하고 광택 있게, 따뜻하면 누렇고 무르게
+  const m = shellMesh.material;
+  m.color.setRGB(0.92 + 0.14 * temp, 0.97 + 0.02 * temp, 1.06 - 0.16 * temp);
+  m.roughness = 0.38 + 0.25 * temp;
+  m.clearcoat = 0.7 - 0.45 * temp;
+}
+tempEl.addEventListener('input', () => {
+  temp = tempEl.value / 100;
+  SP = shellProps(temp);
+  updateTempUI();
+  updateShellLook();
 });
 
 // ================= 루프 =================
 const clock = new THREE.Clock();
-let hudTimer = 0, fractureTimer = 0, nextFracture = 0.18;
+let hudTimer = 0, whitenT = 0, ductT = 0, shellTimer = 0, clayTimer = 0;
+let grindPaintAcc = 0, grindPaintT = 0, embed = 0;
+let coreActive = false, gaugeP = 0, gaugeOn = false;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(0.033, clock.getDelta());
+  const sp = SP;
+  let ratio = 0;
 
   if (crushing && hitDirNow) {
-    // 3초 이상 누르면 무조건 부수기 (작은 범위라도)
-    const elapsedTime = (performance.now() - crushStartTime) / 1000;
-    if (elapsedTime >= 3.0 && fractureTimer > 0.5) {
-      fractureTimer = 0;
-      fractureAt(hitDirNow, true);   // forceSmall=true로 강제 부수기
-    } else {
-      // 누르고 있으면 무작위 간격으로 새 균열이 우두둑
-      fractureTimer += dt;
-      if (fractureTimer > nextFracture) {
-        fractureTimer = 0;
-        nextFracture = rnd(0.1, 0.3);
-        const jittered = hitDirNow.clone()
-          .addScaledVector(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), rnd(0, 0.12))
-          .normalize();
-        fractureAt(jittered);
+    shellCover = computeCover(hitDirNow);
+    // 누르는 시간에 비례해 하중 증가
+    press = Math.min(sp.thresh * 1.5, press + dt * 2.2);
+    ratio = press / sp.thresh;
+
+    if (shellCover > 0.25) {
+      // (a) 연성 변형: 온도가 높을수록 깨지지 않고 눌려 들어감 (비가역)
+      ductT += dt;
+      if (sp.duct > 0.02 && ductT > 0.05) {
+        ductT = 0;
+        const target = sp.duct * Math.min(1, ratio) * R * 0.085;
+        const cur = sampleShellDent(hitDirNow);
+        if (target > cur + 0.003) {
+          const step = Math.min(target - cur, 0.006);
+          paintShellDent(hitDirNow, cur + step, 0.34);
+          paintP(hitDirNow, step / (MAX_DENT * 0.95), 0.34);   // 코어도 같은 깊이만큼 눌림
+          shellDentDirty = true; bagPermDirty = true;
+        }
+      }
+      // (b) 균열 전조: 임계에 가까워질수록 접촉부 왁스가 하얗게 일어남(응력 백화)
+      whitenT += dt;
+      if (ratio > 0.5 && whitenT > 0.06) {
+        whitenT = 0;
+        const vs = [];
+        for (let i = 0; i < vertDirs.length; i++) if (vertDirs[i].dot(hitDirNow) > CAP_COS) vs.push(i);
+        whitenShellVids(vs, 0.03 * Math.min(1, ratio));
+      }
+      // (c) 취성 파괴: 임계 압력 초과 시 휘지 않고 즉각 파쇄 → 하중(저항)이 급감
+      if (ratio >= 1) {
+        const o = { overshoot: ratio - 1 };
+        if (fractureAt(hitDirNow, o) || fractureAt(hitDirNow, { ...o, force: true })) press = sp.thresh * 0.12;
+        else press = sp.thresh * 0.5;
       }
     }
-    // 이미 부서진 조각 갈기
+
+    // (d) 이미 부서진 파편을 누르면 바스락 + 반죽 속으로 파묻힘
     let grinding = false;
     for (const c of chunks.values()) {
       const a = c.dir.angleTo(hitDirNow);
       if (a < 0.38) { grindChunk(c, dt * gauss(a / 0.38)); grinding = true; }
     }
     if (grinding) {
-      paintP(hitDirNow, dt * 0.45, 0.2);
-      clayDirty = true;
-      softCrunch();
+      grindPaintAcc += dt * 0.45;
+      grindPaintT += dt;
+      if (grindPaintT > 0.05) {
+        paintP(hitDirNow, grindPaintAcc, 0.2);
+        grindPaintAcc = 0; grindPaintT = 0;
+      }
+      embed = Math.min(1, embed + dt * 0.05);
+      clay.material.bumpScale = embed * 1.2;
+      softCrunch(0.6 + Math.min(1, coreDent / (R * 0.17)));
     }
+
+    // (e) 인장 응력: 코어가 많이 눌려 옆으로 팽창하면 구멍 바깥의 쉘이 터짐
+    if (coreDent > R * 0.05 && intactCount > 0) {
+      tension += dt * (coreDent / (R * 0.17)) * (0.5 + 0.5 * sp.stiff);
+      if (tension > 0.85) { tension = 0; ringCrack(); }
+    } else {
+      tension = Math.max(0, tension - dt * 0.6);
+    }
+
     hudTimer += dt;
     if (hudTimer > 0.3) { hudTimer = 0; updateHud(); }
   }
 
-  // 조각 물리: 초기 속도로 톡 튀고, 주머니에 막혀 자리로 (탄성 진동 없음)
+  // 저항력: 쉘이 버티는 동안 높다가, 깨지는 순간 코어의 부드러운 저항으로 급감
+  let resT = 0;
+  if (crushing) {
+    const shellRes = (0.4 + 0.6 * Math.min(1, ratio)) * (0.45 + 0.55 * sp.stiff);
+    resT = 0.12 + (shellRes - 0.12) * shellCover;
+  }
+  resistance += (resT - resistance) * (1 - Math.exp(-dt * (resT < resistance ? 9 : 14)));
+
+  // 점탄성 코어: 쉘이 버티면 거의 안 눌리고, 쉘이 없으면 크게 눌림. 눌릴 땐 빠르게, 복원은 점성 때문에 천천히
+  let coreTarget = 0;
+  if (crushing) {
+    const pn = Math.min(1, press / 0.9);
+    const soft = 1 - shellCover * sp.stiff * 0.88;
+    coreTarget = R * 0.17 * pn * soft + R * 0.012 * pn;
+  }
+  const tau = coreTarget > coreDent ? 0.10 : 0.95;
+  coreDent += (coreTarget - coreDent) * (1 - Math.exp(-dt / tau));
+  if (coreDent < 1e-4) coreDent = 0;
+  if (crushing) coreDentPeak = Math.max(coreDentPeak, coreDent);
+
+  // 조각 물리: 초기 속도로 톡 튀고, 코어 변형을 따라 함께 이동
   for (const c of chunks.values()) {
-    _v.copy(c.targetPos).sub(c.mesh.position);
+    _v.copy(c.targetPos);
+    if (coreDent > 1e-4) _v.addScaledVector(c.dir, coreTransient(c.dir));
+    _v.sub(c.mesh.position);
     c.vel.addScaledVector(_v, 60 * dt);
     c.vel.multiplyScalar(Math.exp(-11 * dt));
     c.mesh.position.addScaledVector(c.vel, dt);
     c.mesh.quaternion.slerp(c.targetQ, 1 - Math.exp(-10 * dt));
   }
 
-  if (clayDirty) updateClay();
+  // 메쉬 재계산은 빈도를 제한
+  clayTimer += dt;
+  const coreNow = coreDent > 0;
+  if ((clayDirty || coreNow || coreActive) && clayTimer > 0.033) {
+    updateClay();
+    clayTimer = 0;
+    coreActive = coreNow;
+  }
+  shellTimer += dt;
+  if (shellDentDirty && shellTimer > 0.05) { applyShellDent(); shellTimer = 0; }
 
-  const dentTarget = crushing ? R * 0.10 : 0;
+  // 비닐 주머니: 누르는 동안 코어 눌림을 따라가고, 떼면 스프링으로 복원
+  const dentTarget = crushing ? R * 0.05 + coreDent * 0.75 : 0;
   bagDentV += (dentTarget - bagDent) * 28 * dt;
   bagDentV *= Math.pow(0.002, dt);
   bagDent += bagDentV * 6 * dt;
@@ -1019,6 +1275,13 @@ function animate() {
     bagPermDirty = false;
   }
 
+  // 압력·저항 게이지
+  const gp = crushing ? Math.min(1, ratio) : 0;
+  gaugeP += (gp - gaugeP) * (1 - Math.exp(-dt * 14));
+  gPressEl.style.transform = 'scaleX(' + gaugeP.toFixed(3) + ')';
+  gResEl.style.transform = 'scaleX(' + Math.min(1, resistance).toFixed(3) + ')';
+  if (crushing !== gaugeOn) { gaugeOn = crushing; gaugesEl.classList.toggle('on', crushing); }
+
   controls.update();
   renderer.render(scene, camera);
 }
@@ -1026,6 +1289,8 @@ function animate() {
 initBase();
 initShell();
 buildBall();
+updateTempUI();
+updateShellLook();
 animate();
 </script>
 </body>
