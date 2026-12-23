@@ -56,6 +56,7 @@ https://xcixpkim.github.io/Cracking-Squishy-Ball/
 > ⚠️ 참고
 > 
 > - 원활한 사운드 재생을 위해 브라우저 보안 정책상 사용자 상호작용(클릭/터치) 이후 AudioContext가 활성화됩니다.
+> - 터치 기기(iPhone/iPad 등)에서는 첫 화면의 '터치하여 시작'을 한 번 탭하면 소리가 활성화되며, 기기의 무음(벨소리) 스위치 설정에 따라 소리가 나지 않을 수 있습니다.
 > - 외부 라이브러리(Three.js 등)는 CDN을 통해 로드되므로 실행 시 인터넷 연결이 필요합니다.
 > - import map을 사용하므로 최신 브라우저(Chrome·Edge 89+, Firefox 108+, Safari 16.4+)가 필요합니다.
 > - 진동 피드백은 해당 기능을 지원하는 기기(주로 Android)에서만 동작합니다.
