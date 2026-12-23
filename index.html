@@ -8,12 +8,12 @@
 <title>Cracking-Squishy-Ball</title>
 <style>
   :root {
-    --bg1: #fbfaf7; --bg2: #ebe9e4;
+    --bg1: #fbfaf7; --bg2: #ebe9e4; --veil: rgba(251,250,247,.62);
     --fg: #161616; --muted: rgba(22,22,22,.5); --line: rgba(22,22,22,.14); --accent: #161616;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg1: #1e1e1c; --bg2: #0d0d0c;
+      --bg1: #1e1e1c; --bg2: #0d0d0c; --veil: rgba(13,13,12,.62);
       --fg: #f1f0ec; --muted: rgba(241,240,236,.5); --line: rgba(241,240,236,.18); --accent: #f1f0ec;
     }
   }
@@ -78,6 +78,20 @@
   }
   input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0; }
   input[type=range]:focus-visible { outline: 1px solid var(--muted); outline-offset: 4px; }
+
+  /* ---- 터치 기기: 첫 탭으로 소리 켜기 (iOS는 손을 뗄 때의 짧은 탭만 오디오 해제로 인정) ---- */
+  #start {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+    padding-bottom: 26vh;
+    background: var(--veil); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    color: var(--fg); font: inherit; border: 0; cursor: pointer;
+    transition: opacity .4s ease; -webkit-tap-highlight-color: transparent;
+  }
+  #start[hidden] { display: none; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start span { font-size: 14px; font-weight: 600; letter-spacing: .06em; }
+  #start small { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
 </style>
 </head>
 <body>
@@ -106,6 +120,7 @@
     <span id="tempVal"></span>
   </div>
 </footer>
+<button id="start" type="button" hidden aria-label="터치하여 시작, 소리 켜기"><span>터치하여 시작</span><small>소리가 함께 켜집니다</small></button>
 
 <script type="importmap">
 {
@@ -130,6 +145,7 @@ const gResEl = document.getElementById('gRes');
 const gaugesEl = document.getElementById('gauges');
 const tempEl = document.getElementById('temp');
 const tempValEl = document.getElementById('tempVal');
+const startEl = document.getElementById('start');
 
 // ================= 기본 씬 =================
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -189,14 +205,100 @@ scene.add(rim);
 
 // ================= 사운드: 둔탁한 "뚜둑" =================
 let audio = null, noiseBuf = null, lastSnd = 0, lastSoft = 0;
-function initAudio() {
-  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
-  audio = new (window.AudioContext || window.webkitAudioContext)();
+let silentEl = null, unlockArmed = false;
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS는 Mac으로 위장
+// iOS Safari는 pointerdown/touchstart 로는 오디오를 해제하지 못함 → 손을 뗄 때(touchend)·click 등에서 resume
+const UNLOCK_EVENTS = ['touchend', 'click', 'pointerup', 'keydown'];
+// 터치 기기는 첫 화면에서 '터치하여 시작'을 한 번 탭하게 해, 첫 공 누르기부터 소리가 나도록 함
+const NEEDS_TAP = IS_IOS || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+let startTimer = 0;
+function showStart() {
+  if (!NEEDS_TAP) return;
+  clearTimeout(startTimer);
+  startEl.hidden = false;
+  void startEl.offsetWidth;            // 리플로우 후 페이드 인
+  startEl.classList.remove('gone');
+}
+function hideStart() {
+  clearTimeout(startTimer);
+  startEl.classList.add('gone');
+  startTimer = setTimeout(() => { startEl.hidden = true; }, 450);
+}
+
+function armUnlock() {
+  if (unlockArmed) return;
+  unlockArmed = true;
+  for (const ev of UNLOCK_EVENTS) window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+}
+function disarmUnlock() {
+  if (!unlockArmed) return;
+  unlockArmed = false;
+  for (const ev of UNLOCK_EVENTS) window.removeEventListener(ev, unlockAudio, { capture: true });
+}
+function ensureAudio() {
+  if (audio) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC();
   const len = Math.floor(audio.sampleRate * 0.3);
   noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  // 전화·앱 전환 등으로 중단(interrupted/suspended)되면 다음 터치에서 다시 해제
+  audio.onstatechange = () => {
+    if (audio.state === 'running') { disarmUnlock(); hideStart(); }
+    else { armUnlock(); if (!document.hidden) showStart(); }
+  };
 }
+// iOS 무음(벨소리) 스위치가 켜져 있어도 재생되도록 오디오 세션을 '재생' 모드로 전환
+function startSilentMedia() {
+  if (!IS_IOS || silentEl) return;
+  try {
+    if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; }   // iOS 16.4+
+    // 구형 iOS: 무음 WAV를 반복 재생해 미디어 채널로 전환
+    const rate = 8000, n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    const el = document.createElement('audio');
+    el.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    el.loop = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+    silentEl = el;
+    el.play().catch(() => { silentEl = null; });   // 제스처 밖이면 실패 → 다음 제스처에서 재시도
+  } catch (e) { silentEl = null; }
+}
+// 사용자 제스처 안에서 호출되어 AudioContext를 만들고/재개함
+function unlockAudio() {
+  ensureAudio();
+  if (!audio) return;
+  startSilentMedia();
+  if (audio.state === 'running') { disarmUnlock(); return; }
+  const p = audio.resume();
+  // 일부 iOS 버전은 제스처 안에서 무음 버퍼를 한 번 재생해야 출력 경로가 깨어남
+  try {
+    const t = audio.createBufferSource();
+    t.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+    t.connect(audio.destination);
+    t.start(0);
+  } catch (e) { /* 무시 */ }
+  if (p && p.then) p.then(() => { if (audio.state === 'running') disarmUnlock(); }).catch(() => {});
+}
+function initAudio() {   // pointerdown 등에서 호출: 컨텍스트를 미리 만들고, 해제 대기 상태로 둠
+  ensureAudio();
+  if (audio && audio.state !== 'running') armUnlock();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && audio && audio.state !== 'running') { armUnlock(); showStart(); }
+});
+function onStartTap() { unlockAudio(); hideStart(); }
+startEl.addEventListener('touchend', onStartTap, { passive: true });
+startEl.addEventListener('click', onStartTap);
+armUnlock();   // 첫 터치/클릭이 어디든 소리를 해제할 수 있도록 시작 시점에 대기
+if (NEEDS_TAP) startEl.hidden = false;
+
 // 햅틱(지원 기기 한정): 너무 자주 울리지 않도록 제한
 let lastHaptic = 0;
 function haptic(pattern) {
@@ -209,7 +311,7 @@ function haptic(pattern) {
 
 // power: 파쇄 면적 × 충격 강도 (0~2.2), crisp: 파열음 날카로움 (0~1, 차가울수록 높음)
 function snapSound(power, crisp = 0.5) {
-  if (!audio) return;
+  if (!audio || audio.state !== 'running') return;
   const now = performance.now();
   if (now - lastSnd < 50) return;
   lastSnd = now;
@@ -275,7 +377,7 @@ function snapSound(power, crisp = 0.5) {
 }
 // 잔여 파편이 눌릴 때의 자잘한 바스락거림 (Crunching)
 function softCrunch(intensity = 1) {
-  if (!audio) return;
+  if (!audio || audio.state !== 'running') return;
   const now = performance.now();
   if (now - lastSoft < 150) return;
   lastSoft = now;
